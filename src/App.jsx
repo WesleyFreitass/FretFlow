@@ -9,10 +9,21 @@ import ChordTrainerTab from './components/ChordTrainerTab';
 import GuitarHeroTab from './components/GuitarHeroTab';
 import KanbanBoardTab from './components/KanbanBoardTab';
 import AudioSettingsModal from './components/AudioSettingsModal';
+import AuthGate from './components/AuthGate';
+import { getProfileUrl } from './services/pampoAuthService';
 import { globalAudio } from './audio/audioManager';
-import { Volume2, AlertCircle, Sparkles } from 'lucide-react';
+import { Volume2, AlertCircle, LogOut } from 'lucide-react';
 
-export default function App() {
+function getUserInitials(user) {
+  const source = (user?.name || user?.email || 'PT').trim();
+  const parts = source.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+function FretFlowStudio({ user, onSignOut }) {
   const [activeTab, setActiveTab] = useState('tuner');
   const [audioActive, setAudioActive] = useState(false);
   const [monitoringEnabled, setMonitoringEnabled] = useState(true);
@@ -113,6 +124,47 @@ export default function App() {
           >
             {audioActive ? 'ÁUDIO ATIVO' : 'LIGAR ÁUDIO'}
           </button>
+
+          {/* PampoAuth User Session */}
+          <div className="flex items-center gap-2 pl-2 border-l border-[#3a3f3c]">
+            <a
+              href={getProfileUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`Gerenciar conta Pampo Tech (${user.email})`}
+              className="flex items-center gap-2 border border-[#3a3f3c] bg-[#171b19] hover:bg-[#242926] px-2.5 py-1 rounded-sm transition"
+            >
+              {user.image ? (
+                <img
+                  src={user.image}
+                  alt={user.name || user.email}
+                  className="w-5 h-5 rounded-sm object-cover border border-[#3a3f3c]"
+                />
+              ) : (
+                <span className="w-5 h-5 rounded-sm bg-[#2a2f2c] border border-[#3a3f3c] flex items-center justify-center text-[10px] font-bold text-[#f3f1ec]">
+                  {getUserInitials(user)}
+                </span>
+              )}
+              <span className="hidden md:inline max-w-[140px] truncate text-[#f3f1ec] font-semibold">
+                {user.name || user.email}
+              </span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (audioActive) {
+                  globalAudio.stop();
+                }
+                onSignOut();
+              }}
+              title="Encerrar sessão PampoAuth"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-[#3a3f3c] bg-[#171b19] hover:bg-[#2a2f2c] text-[#cfcbc2] hover:text-white transition font-bold uppercase"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sair</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -262,5 +314,15 @@ export default function App() {
       )}
 
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthGate>
+      {({ user, onSignOut }) => (
+        <FretFlowStudio user={user} onSignOut={onSignOut} />
+      )}
+    </AuthGate>
   );
 }
